@@ -2,7 +2,7 @@
   "name": "finetune-stop-token-lab",
   "version": "1.0.0",
   "private": true,
-  "description": "Why a fine-tuned LLM never stops talking: a from-scratch LoRA experiment and a pre-flight check.",
+  "description": "What pad_token = eos_token does to a fine-tuned LLM: a from-scratch LoRA experiment, a notebook linter and a pre-flight check.",
   "type": "module",
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",

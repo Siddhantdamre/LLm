@@ -36,3 +36,16 @@ test('small run: the notebook policy does not learn to stop, the fixed one does'
   const run = p => evaluate(finetune(base, 900, p, { steps: 250, checkpoints: [] }).model, 1, { n: 60 }).stop;
   assert.equal(run('pad_is_eos'), 0); assert.ok(run('own_pad') > 0.8);
 });
+
+import { readFileSync } from 'node:fs';
+import { lint, sourceOf } from '../docs/lint.mjs';
+const read = f => sourceOf(readFileSync(new URL('../' + f, import.meta.url), 'utf8'), f);
+test('linter: finds the bugs in the notebook, and none in the corrected script', () => {
+  assert.deepEqual(lint(read('Copy_of_Fine_Tuning_LLMs_with_Hugging_Face_Partial_Code.ipynb')).map(x => x.id), ['pad-is-eos', 'silent-truncation', 'peft-task-type', 'double-bos', 'no-eval']);
+  assert.deepEqual(lint(read('finetune_fixed.py')), []);
+});
+test('linter: a custom collator or a commented-out line is not reported as pad-is-eos', () => {
+  const t = 'tok.pad_token = tok.eos_token\nTrainer(model, data_collator=mine)';
+  assert.ok(!lint(t).some(x => x.id === 'pad-is-eos'));
+  assert.ok(!lint(sourceOf('# tok.pad_token = tok.eos_token\nTrainer(model)')).some(x => x.id === 'pad-is-eos'));
+});
