@@ -1,0 +1,15 @@
+{
+  "name": "finetune-stop-token-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Why a fine-tuned LLM never stops talking: a from-scratch LoRA experiment and a pre-flight check.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "bench": "node bench/run.mjs --weights docs/weights.json",
+    "lint-notebook": "node bench/lint.mjs",
+    "demo": "node bench/serve.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "license": "MIT"
+}
