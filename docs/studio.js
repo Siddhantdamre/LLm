@@ -5,7 +5,7 @@ import { unpack, modelFrom, parseWord, generateWithStop } from './studio-core.mj
 const $ = id => document.getElementById(id);
 const S = 44, P = 52;                         // tile size and pitch, in world pixels
 const NAMES = { pad_is_eos: 'Pad = end token (the notebook)', own_pad: 'Separate pad token (the fix)', no_mask: 'Pad = end token, nothing masked', own_pad_cut: 'Separate pad token, long rows cut' };
-const pct = v => (100 * v).toFixed(v > 0 && v < 0.01 ? 1 : 0) + '%';
+const pct = v => (100 * v).toFixed(v > 0 && v < 0.01 ? 1 : 0) + '%', pct1 = v => (100 * v).toFixed(1) + '%';
 const label = t => TOKENS[t];
 
 const world = $('world'), stage = $('stage');
@@ -101,7 +101,7 @@ function update({ animate = true } = {}) {
 
 function table() {
   const rows = Object.keys(NAMES).map(p => ({ p, s: res.summary.find(s => s.eosInPretraining && s.policy === p) }));
-  $('table').innerHTML = `<table><thead><tr><th>Setup</th><th class="n">Right</th><th class="n">Stops at all</th><th class="n">Loss</th></tr></thead><tbody>${rows.map(({ p, s }) => `<tr class="${p === policy ? 'sel' : ''}"><td>${NAMES[p]}</td><td class="n">${pct(s.exact)}</td><td class="n">${pct(s.stop)}</td><td class="n">${s.finalLoss.toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+  $('table').innerHTML = `<table><thead><tr><th>Setup</th><th class="n">Right</th><th class="n">Stops at all</th><th class="n">Loss</th></tr></thead><tbody>${rows.map(({ p, s }) => `<tr class="${p === policy ? 'sel' : ''}"><td>${NAMES[p]}</td><td class="n">${pct1(s.exact)}</td><td class="n">${pct1(s.stop)}</td><td class="n">${s.finalLoss.toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function chart() {
