@@ -31,6 +31,7 @@
 </head>
 <body><main>
 <h1>The fine-tuning line that teaches a model to ramble</h1>
+<p><a href="studio.html"><b>Open the 3D studio</b></a>: watch the end token vanish from the loss and the model fail to stop, and fine-tune it live.</p>
 <p>My 2024 notebook fine-tunes Llama 2 with this line: <code>pad_token = eos_token</code>. With the library's default settings, that line removes the "end of answer" signal from every training example.</p>
 <p>The training library hides padding from the loss by blanking every label that equals the pad token. When padding and "end of answer" are the same token, it blanks both. I built a small model to measure what follows.</p>
 

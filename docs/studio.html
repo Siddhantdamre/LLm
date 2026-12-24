@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The model that won't stop · 3D fine-tuning studio</title>
+<meta name="description" content="Watch one tokenizer line erase a language model's end-of-answer signal, in 3D, with a real model fine-tuned live in your browser.">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Fine-tuning studio · a real 19,000-weight transformer running in your browser</p>
+    <h1>One line of setup code, and the model forgets how to stop</h1>
+    <p class="lede"><code>tokenizer.pad_token = tokenizer.eos_token</code> appears in many fine-tuning tutorials. The collator then hides every pad token from the loss, and the real end-of-answer token looks identical, so it is hidden too. Below, the left bench shows what the training loss actually sees. The right bench shows what the fine-tuned model then writes, with a glass column for how likely it thought stopping was at each step.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls" aria-label="Controls">
+    <label class="field">Letters to shift (a–l)
+      <input id="word" value="cafe" maxlength="24" autocomplete="off" spellcheck="false" inputmode="text">
+    </label>
+    <div class="field">How the training labels are built
+      <div class="seg" id="policy" role="radiogroup" aria-label="Label setup">
+        <button role="radio" data-p="pad_is_eos" aria-checked="true">Pad = end token <small>the notebook</small></button>
+        <button role="radio" data-p="own_pad" aria-checked="false">Separate pad <small>the fix</small></button>
+        <button role="radio" data-p="no_mask" aria-checked="false">Pad = end, no mask</button>
+        <button role="radio" data-p="own_pad_cut" aria-checked="false">Separate pad, rows cut</button>
+      </div>
+    </div>
+    <div class="field actions">
+      <button id="train" class="primary">Fine-tune live</button>
+      <button id="reset" class="ghost" title="Show the fully trained adapter again">Trained result</button>
+    </div>
+  </section>
+  <p id="msg" class="msg" role="status" aria-live="polite"></p>
+
+  <section class="stage-wrap">
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="world" id="world"></div>
+    </div>
+    <div class="legend">
+      <span><i class="sw trained"></i>label the loss learns from</span>
+      <span><i class="sw masked"></i>label hidden from the loss (-100)</span>
+      <span><i class="sw stopkey"></i>end-of-answer label</span>
+      <span><i class="sw wrong"></i>written past the right answer</span>
+      <span><i class="sw glass"></i>chance it would stop here</span>
+      <span class="hint">Drag to turn the bench · double-click to reset the view</span>
+    </div>
+  </section>
+
+  <section class="readout" id="readout" aria-live="polite"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Live fine-tuning <span class="muted" id="live-status">not started</span></h2>
+      <p class="muted">Starts from a base model that already stops 99.9% of the time, then trains a fresh LoRA adapter for 600 steps with the setup chosen above. Each point is 60 unseen prompts. A full run takes one to a few minutes, depending on your computer.</p>
+      <div id="chart"></div>
+    </div>
+    <div class="card">
+      <h2>Measured over 5 seeds</h2>
+      <div id="table"></div>
+      <p class="muted">"Right" means the right letters and it stops exactly there. Source: <a href="results.json">results.json</a>; method and pre-registered predictions in the <a href="https://github.com/Siddhantdamre/LLm">repository</a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap foot">A two-layer model built to isolate the mechanism, not a Llama 2 run. <a href="index.html">Plain 2D version</a></footer>
+<script type="module" src="studio.js"></script>
+</body>
+</html>

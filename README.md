@@ -50,13 +50,23 @@ check_stop_labels(next(iter(trainer.get_train_dataloader())), tokenizer.eos_toke
 trainer.train()
 ```
 
+## See it in 3D
+
+[`docs/studio.html`](docs/studio.html) is a 3D workbench running the trained model in the browser, with no libraries:
+
+- **Left bench: what the training loss sees.** One padded row, built by the same collator code. Masked labels sink to glass; the end-of-answer label is gold, and turns red and sinks when the notebook's line hides it.
+- **Right bench: what the fine-tuned model writes.** Each output tile stands in front of a glass column showing the model's own probability of stopping at that point, with a gate where it should stop. For `cafe` the notebook's adapter writes the right letters, gives stopping a 6% chance at the gate, and rambles to the 14-token limit; the fixed adapter gives 100% and stops there.
+- **Fine-tune live.** A background worker trains a fresh LoRA adapter from the base model with the chosen setup and redraws both benches as it goes, so you can watch the stop signal collapse in the first 25 steps.
+
+Drag to turn the bench. The numbers come from `generateWithStop` in [`docs/studio-core.mjs`](docs/studio-core.mjs), which the tests check against the model's own `generate`.
+
 ## Quick start
 
 No Python, GPU, API key or `npm install` needed:
 
 ```bash
-npm test        # 8 tests, about 20 seconds on an idle laptop
-npm run demo    # http://localhost:8080 : type letters, switch setups, watch the model ramble or stop
+npm test        # 11 tests, about 25 seconds on an idle laptop
+npm run demo    # http://localhost:8080/studio.html : the 3D studio (2D version at /)
 npm run bench   # retrain all 40 models, about 8 minutes on a laptop
 ```
 
