@@ -1,0 +1,10 @@
+{
+ "dataset": "aboonaji/wiki_medical_terms_llam2_format",
+ "read": "2026-12-24",
+ "rows": 6861,
+ "rowsEndingWithEndToken": 6861,
+ "medianChars": 3810,
+ "shareOver4096Chars": 0.4854,
+ "shareOver6144Chars": 0.383,
+ "note": "1,024 tokens is roughly 4,096 characters at 4 characters per token. Tokens were not counted."
+}

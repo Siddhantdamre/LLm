@@ -1,0 +1,66 @@
+{
+ "pad_is_eos": {
+  "short": {
+   "n": 233,
+   "right": 232,
+   "rightAndStops": 2
+  },
+  "long": {
+   "n": 167,
+   "right": 153,
+   "rightAndStops": 0
+  },
+  "stopsLate": 265,
+  "neverStops": 132,
+  "extraTokens": 6.5549999999999855,
+  "n": 400
+ },
+ "own_pad": {
+  "short": {
+   "n": 233,
+   "right": 233,
+   "rightAndStops": 233
+  },
+  "long": {
+   "n": 167,
+   "right": 165,
+   "rightAndStops": 165
+  },
+  "stopsLate": 0,
+  "neverStops": 0,
+  "extraTokens": 0,
+  "n": 400
+ },
+ "no_mask": {
+  "short": {
+   "n": 233,
+   "right": 233,
+   "rightAndStops": 233
+  },
+  "long": {
+   "n": 167,
+   "right": 167,
+   "rightAndStops": 167
+  },
+  "stopsLate": 0,
+  "neverStops": 0,
+  "extraTokens": 0,
+  "n": 400
+ },
+ "own_pad_cut": {
+  "short": {
+   "n": 233,
+   "right": 233,
+   "rightAndStops": 233
+  },
+  "long": {
+   "n": 167,
+   "right": 6,
+   "rightAndStops": 4
+  },
+  "stopsLate": 19,
+  "neverStops": 0,
+  "extraTokens": 0.05,
+  "n": 400
+ }
+}

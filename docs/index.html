@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The fine-tuning line that teaches a model to ramble</title>
+<style>
+  :root { --bg:#f7f9f8; --ink:#17211e; --muted:#586761; --line:#d3dcd8; --good:#0a6e6a; --bad:#b3372f; --mid:#8a6a12; --soft:#e6eeeb; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111816; --ink:#e6eeea; --muted:#9db0a8; --line:#2c3a35; --good:#5cc9c1; --bad:#f08b80; --mid:#dcb75a; --soft:#1b2623; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:40px 16px 64px; }
+  h1 { font-size:clamp(26px,4.5vw,40px); line-height:1.15; margin:0 0 12px; max-width:20ch; }
+  h2 { font-size:20px; margin:48px 0 8px; }
+  p { max-width:68ch; margin:0 0 12px; } .muted { color:var(--muted); font-size:14px; }
+  .form { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin:16px 0; }
+  label { display:grid; gap:4px; font-size:14px; color:var(--muted); }
+  input, select, button { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px 12px; max-width:100%; }
+  input { width:9em; } button { background:var(--ink); color:var(--bg); border-color:var(--ink); cursor:pointer; }
+  :focus-visible { outline:3px solid var(--good); outline-offset:2px; }
+  .toks { display:flex; flex-wrap:wrap; gap:4px; font:14px/1.3 ui-monospace, Consolas, monospace; margin:4px 0 8px; }
+  .toks span { padding:4px 8px; border-radius:4px; background:var(--soft); }
+  .toks .off { background:none; box-shadow:inset 0 0 0 1px var(--line); color:var(--muted); text-decoration:line-through; }
+  .toks .stop { background:var(--good); color:var(--bg); } .toks .stop.off { background:none; color:var(--bad); box-shadow:inset 0 0 0 2px var(--bad); }
+  .toks .extra { background:none; color:var(--bad); box-shadow:inset 0 0 0 1px var(--bad); }
+  .plot { overflow-x:auto; } svg { display:block; width:100%; min-width:560px; height:auto; } svg text { fill:var(--muted); font-size:13px; }
+  table { border-collapse:collapse; font-size:15px; width:100%; } .scroll { overflow-x:auto; }
+  th, td { text-align:right; padding:8px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; } th:first-child, td:first-child { text-align:left; } th { color:var(--muted); font-weight:500; }
+  a { color:inherit; }
+</style>
+</head>
+<body><main>
+<h1>The fine-tuning line that teaches a model to ramble</h1>
+<p>My 2024 notebook fine-tunes Llama 2 with this line: <code>pad_token = eos_token</code>. With the library's default settings, that line removes the "end of answer" signal from every training example.</p>
+<p>The training library hides padding from the loss by blanking every label that equals the pad token. When padding and "end of answer" are the same token, it blanks both. I built a small model to measure what follows.</p>
+
+<h2>See what the model is trained on</h2>
+<p>A tiny model runs in this page. It was fine-tuned with LoRA on one new instruction, NEXT, which replaces each letter with the following one. Type 2 to 6 different letters from a to l.</p>
+<div class="form">
+  <label>Letters <input id="word" value="cab" maxlength="6" autocomplete="off" spellcheck="false"></label>
+  <label>How the labels were built
+    <select id="policy">
+      <option value="pad_is_eos" selected>The notebook: pad token = end token</option>
+      <option value="own_pad">Fixed: separate pad token</option>
+      <option value="no_mask">Pad = end token, nothing masked</option>
+      <option value="own_pad_cut">Separate pad token, but long rows cut</option>
+    </select></label>
+  <button id="go">Generate</button>
+</div>
+<p class="muted" style="margin:0">Training labels for this example in a padded batch (crossed out = the model is not trained on it)</p>
+<div class="toks" id="mask"></div>
+<p class="muted" style="margin:16px 0 0">What the fine-tuned model writes</p>
+<div id="answer"></div>
+
+<h2>The habit of stopping is lost almost at once</h2>
+<p id="lead"></p>
+<div class="plot" id="curve"></div>
+<p class="muted">Share of answers that end by themselves, at any point, on unseen prompts. The base model had seen end tokens before fine-tuning, as real base models have. Mean of 5 seeds.</p>
+
+<h2>All eight conditions</h2>
+<div class="scroll" id="table"></div>
+<p class="muted">"Right" means the correct letters followed directly by the end token. "Right letters" ignores what comes after them. Loss is the mean over the last 50 steps, averaged over the labels each setup trains on.</p>
+<p class="muted">This is a two-layer model with about 19,000 weights, built to isolate the mechanism. The corrected Llama 2 run needs a GPU and has not been done. <a href="https://github.com/Siddhantdamre/LLm">Code, predictions and limits</a></p>
+</main>
+<script type="module">
+import { TinyLM } from './tinylm.mjs';
+import { collate, TOKENS, LETTERS, BOS, EOS, PAD, SEP, NEXT, MAX_NEW } from './task.mjs';
+const $ = id => document.getElementById(id);
+const [W, res] = await Promise.all(['weights.json', 'results.json'].map(f => fetch(f).then(r => r.json())));
+const unpack = o => Object.fromEntries(Object.entries(o).map(([k, s]) => [k, Float64Array.from(new Float32Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer))]));
+const base = unpack(W.base), models = {};
+for (const [p, a] of Object.entries(W.adapters)) { const m = new TinyLM(W.cfg, 0); m.w = base; m.addLora({ r: 16 }); m.lora.p = unpack(a); models[p] = m; }
+const show = t => TOKENS[t].replace(/</g, '&lt;');
+$('go').onclick = () => {
+  const word = [...new Set($('word').value.toLowerCase())].filter(c => LETTERS.includes(c)).slice(0, 6), policy = $('policy').value;
+  if (word.length < 2) { $('mask').innerHTML = ''; $('answer').innerHTML = '<p>Type at least two different letters from a to l.</p>'; return; }
+  $('word').value = word.join('');
+  const s = word.map(c => LETTERS.indexOf(c)), row = { prompt: [BOS, NEXT, ...s, SEP], answer: s.map(c => (c + 1) % 12) };
+  const longest = { prompt: [BOS, NEXT, 0, 1, 2, 3, 4, 5, SEP], answer: [1, 2, 3, 4, 5, 6] }, [b] = collate([row, longest], policy);
+  const end = row.prompt.length + row.answer.length - 1; // position of the end-of-answer label
+  let h = b.ids.slice(1).concat([null]).map((_, i) => { const id = b.ids[i + 1] ?? (i === end ? EOS : policy.startsWith('own') ? PAD : EOS); return `<span class="${i === end ? 'stop ' : ''}${b.labels[i] === -100 ? 'off' : ''}">${show(b.labels[i] === -100 ? id : b.labels[i])}</span>`; }).join('');
+  if (end >= b.labels.length) h += '<span class="stop off">rest of the row, with its end token, was cut</span>';
+  $('mask').innerHTML = h;
+  const g = models[policy].generate(row.prompt, EOS, MAX_NEW);
+  $('answer').innerHTML = `<div class="toks">${g.out.map((t, i) => `<span class="${i < row.answer.length && t === row.answer[i] ? '' : 'extra'}">${show(t)}</span>`).join('')}${g.stopped ? '<span class="stop">&lt;/s></span>' : ''}</div><p>${g.stopped ? 'It stopped by itself.' : `It never stopped; cut off at ${MAX_NEW} tokens.`} The right answer is <b>${row.answer.map(show).join('')}</b>.</p>`;
+};
+$('policy').onchange = $('go').onclick; $('word').onkeydown = e => { if (e.key === 'Enter') $('go').onclick(); }; $('go').onclick();
+
+const NAMES = { pad_is_eos: ['Pad = end token (the notebook)', '--bad'], own_pad: ['Separate pad token (fixed)', '--good'], no_mask: ['Pad = end token, nothing masked', '--mid'], own_pad_cut: ['Separate pad token, long rows cut', '--muted'] };
+const pct = v => (100 * v).toFixed(1) + '%', S = (eos, p) => res.summary.find(s => s.eosInPretraining === eos && s.policy === p);
+const mean = (p, i) => { const g = res.runs.filter(r => r.eosInPretraining && r.policy === p); return g.reduce((s, r) => s + r.curve[i].stop, 0) / g.length; };
+$('lead').textContent = `The model starts out stopping ${pct(res.runs.filter(r => r.eosInPretraining).reduce((s, r) => s + r.curve[0].stop, 0) / res.runs.filter(r => r.eosInPretraining).length)} of the time. With the notebook's line that falls to ${pct(mean('pad_is_eos', 1))} within ${res.runs[0].curve[1].step} steps. It partly recovers, but the stops come in the wrong place: only ${pct(S(true, 'pad_is_eos').exact)} of answers are right and end where they should, against ${pct(S(true, 'own_pad').exact)} with a separate pad token.`;
+const steps = res.runs[0].curve.map(c => c.step), X = i => 44 + i / (steps.length - 1) * 440, Y = v => 14 + (1 - v) * 190; let c = '';
+for (const t of [0, .5, 1]) c += `<line x1="44" x2="484" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="38" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
+steps.forEach((s, i) => { c += `<text x="${X(i)}" y="226" text-anchor="middle">${s}</text>`; }); c += '<text x="264" y="246" text-anchor="middle">fine-tuning step</text>';
+const ends = Object.keys(NAMES).map(p => { const rs = res.runs.filter(r => r.eosInPretraining && r.policy === p); return { p, m: steps.map((_, i) => rs.reduce((s, r) => s + r.curve[i].stop, 0) / rs.length) }; }).sort((a, b) => b.m.at(-1) - a.m.at(-1));
+let last = -99; for (const { p, m } of ends) { last = Math.max(last + 17, Y(m.at(-1)) + 4); c += `<polyline fill="none" stroke="var(${NAMES[p][1]})" stroke-width="2.5" points="${m.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/><text x="492" y="${last}" style="fill:var(${NAMES[p][1]})">${NAMES[p][0]}</text>`; }
+$('curve').innerHTML = `<svg viewBox="0 0 740 252" role="img" aria-label="Stop rate during fine-tuning for four labelling setups">${c}</svg>`;
+$('table').innerHTML = [true, false].map(e => `<table><thead><tr><th>${e ? 'Base model had seen end tokens' : 'Base model had never seen one'}</th><th>right</th><th>right letters</th><th>stops at all</th><th>loss</th></tr></thead>${Object.keys(NAMES).map(p => { const s = S(e, p); return `<tr><td>${NAMES[p][0]}</td><td>${pct(s.exact)}</td><td>${pct(s.content)}</td><td>${pct(s.stop)}</td><td>${s.finalLoss.toFixed(2)}</td></tr>`; }).join('')}</table>`).join('<br>');
+</script>
+</body></html>
