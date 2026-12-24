@@ -7,7 +7,7 @@ const rows = n => { const r = makeRng(3); return Array.from({ length: n }, () =>
 const gradCheck = m => {
   const batch = collate(rows(3), 'own_pad'), { grads } = m.lossAndGrad(batch), p = m.trainable(), rng = makeRng(8);
   for (const k in grads) for (let j = 0; j < 6; j++) {
-    const i = rng.int(grads[k].length), v = p[k][i], h = 1e-5;
+    const i = rng.int(grads[k].length), v = p[k][i], h = 1e-6; // small, so the probe rarely crosses a ReLU kink
     p[k][i] = v + h; const a = m.lossAndGrad(batch).loss; p[k][i] = v - h; const b = m.lossAndGrad(batch).loss; p[k][i] = v;
     assert.ok(Math.abs((a - b) / (2 * h) - grads[k][i]) < 1e-6, `${k}[${i}]: ${(a - b) / (2 * h)} vs ${grads[k][i]}`);
   }
